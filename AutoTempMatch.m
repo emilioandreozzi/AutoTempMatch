@@ -144,6 +144,8 @@ else
         pre = 0.2;
     end
 end
+% Adjustment to obtain an integer number of samples for "pre" based on the actual value of fs
+pre = ceil(pre*fs)/fs;
 
 if(~exist('post','var'))
     post = 0.5;
@@ -152,6 +154,8 @@ else
         post = 0.5;
     end
 end
+% Adjustment to obtain an integer number of samples for "post" based on the actual value of fs
+post = ceil(post*fs)/fs;
 
 % Envelope for template selection
 [b,a] = butter(2,3/(fs/2));
@@ -182,7 +186,10 @@ else
         NCCpkdist = fs/2;
     end   
 end
+% Adjustment to obtain an integer number of samples for "post" based on the actual value of fs
+NCCpkdist = ceil(NCCpkdist*fs)/fs; 
 
+% Save algorithm parameters into the output argument "params"
 params.TimeWin = TimeWin;
 params.SlideTime = SlideTime;
 params.pre = pre;
@@ -212,9 +219,6 @@ else
     %% NORMALIZED CROSS-CORRELATION
     NCC = nxcorr(sig,tmpl,imax); 
     NCC(NCC<0) = 0;
-%     cut = length(NCC)-length(sig);
-%     NCC = NCC(cut/2+1:end-cut/2); 
-    
     
     
     %% NCC PEAKS LOCALIZATION
@@ -235,8 +239,7 @@ templ = templ - mean(templ);
 
 
 %CROSS-CORRELATION
-% Cross-correlation computed as convolution on the signal with the flipped
-% template
+% Cross-correlation computed as convolution of the signal with the flipped template
 CC = conv(sig,flipud(templ),'same');
 
 
@@ -244,8 +247,7 @@ CC = conv(sig,flipud(templ),'same');
 % Energy of the template
 Et = sum(templ.^2);
 
-% Local energies of the signal computed via moving sum of the squared
-% signal
+% Local energies of the signal in each interval of length Ltempl
 Es = conv(sig.^2,ones(size(templ)),'same') - conv(sig,ones(size(templ)),'same').^2/Ltempl;
 
 % Normalized cross-correlation aligned to the center of the template
@@ -432,12 +434,10 @@ end
 function CM = maxXCmat(segs)
 
 for i=1:size(segs,2)
-    for j=1:size(segs,2)
-        if(i==j)
-            CM(i,j) = 1;
-        else
-            CM(i,j) = max(xcorr(segs(:,i),segs(:,j),'coeff'));
-        end
+    CM(i,i) = 1;
+    for j=i+1:size(segs,2)
+        CM(i,j) = max(xcorr(segs(:,i),segs(:,j),'coeff'));
+        CM(j,i) = CM(i,j);
     end
 end
 

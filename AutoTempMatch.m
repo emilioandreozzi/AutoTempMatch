@@ -375,7 +375,7 @@ while(go == 0)
     SDNN_thres = 0.335*fs;
     
     IBI = diff(locsmax);
-    MAD = @(x) median(x-mean(x));
+    MAD = @(x) median(abs(x-median(x)));
     MADNN = MAD(IBI);
     
     
